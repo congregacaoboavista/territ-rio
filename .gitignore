@@ -1,45 +1,48 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-
-# env files (can opt-in for committing if needed)
+# ---------------------------------------------------------------------------
+#  Segredos e dados — nunca vão para o git
+# ---------------------------------------------------------------------------
+# Senha do Postgres do Docker (o modelo é o .env.example)
 .env*
 !.env.example
 
-# vercel
-.vercel
+# Connection string de produção: criada direto no servidor
+appsettings.Production.json
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# Chaves que assinam o cookie de sessão (cada servidor tem as suas)
+App_Data/
 
-# backup da migracao (contem dados de usuarios)
+# Backups do banco (contêm dados de usuários)
+*.backup
+*.backup.gz
 /backup-migracao/
+
+*.pem
+
+# ---------------------------------------------------------------------------
+#  Gerados no build
+# ---------------------------------------------------------------------------
+# Front (React + Vite)
+node_modules/
+frontend/dist/
+
+# Back-end (.NET)
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+
+# Front compilado copiado para a API pelo backend/publicar.ps1
+backend/src/Territorios.Api/wwwroot/
+
+# Pasta gerada pelo backend/publicar.ps1
+backend/publicado/
+
+# ---------------------------------------------------------------------------
+#  Ferramentas e sistema
+# ---------------------------------------------------------------------------
+.idea/
+.vscode/
+.playwright-mcp/
+.DS_Store
+*.log

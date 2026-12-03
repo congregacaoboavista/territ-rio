@@ -1,0 +1,21 @@
+# Nunca mandar segredos, backups ou dependências para o build da imagem.
+.git
+.env
+.env.*
+!.env.example
+**/*.backup
+**/*.backup.gz
+backup-migracao/
+**/node_modules
+**/bin
+**/obj
+**/dist
+**/TestResults
+**/App_Data
+**/appsettings.Production.json
+backend/publicado/
+backend/src/Territorios.Api/wwwroot
+.vs
+.vscode
+.idea
+.playwright-mcp

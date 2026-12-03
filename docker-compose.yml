@@ -1,0 +1,65 @@
+# Territórios Boa Vista rodando localmente.
+#
+#   1. copie .env.example para .env e troque a senha
+#   2. docker compose up -d --build                       -> sobe banco + site
+#   3. docker compose --profile importar run --rm importador   -> traz o backup do Supabase (só uma vez)
+#   4. abra http://localhost:8080
+name: congregacao-boa-vista
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: territorios
+      POSTGRES_USER: territorios
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no arquivo .env}
+    volumes:
+      - dados-postgres:/var/lib/postgresql
+      # Roda só na primeira vez, com o volume vazio.
+      - ./backend/database/001_schema.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+    ports:
+      - "127.0.0.1:${DB_PORTA:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U territorios -d territorios"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    image: congregacao-boa-vista
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Territorios: "Host=db;Port=5432;Database=territorios;Username=territorios;Password=${POSTGRES_PASSWORD}"
+      # Localmente o site roda em http; em produção (https) o cookie é só https.
+      Autenticacao__CookieSomenteHttps: "false"
+      DataProtection__Diretorio: /dados/chaves
+    volumes:
+      - chaves-sessao:/dados/chaves
+    ports:
+      - "127.0.0.1:${APP_PORTA:-8080}:8080"
+
+  importador:
+    image: congregacao-boa-vista-importador
+    build:
+      context: .
+      target: importador
+    profiles: ["importar"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      IMPORTADOR_DESTINO: "Host=db;Port=5432;Database=territorios;Username=territorios;Password=${POSTGRES_PASSWORD}"
+      IMPORTADOR_ARQUIVO: /backup/${BACKUP_ARQUIVO:?defina BACKUP_ARQUIVO no arquivo .env}
+    volumes:
+      - ${BACKUP_PASTA:?defina BACKUP_PASTA no arquivo .env}:/backup:ro
+
+volumes:
+  dados-postgres:
+  chaves-sessao:

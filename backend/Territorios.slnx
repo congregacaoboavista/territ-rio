@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Territorios.Api/Territorios.Api.csproj" />
+    <Project Path="src/Territorios.Application/Territorios.Application.csproj" />
+    <Project Path="src/Territorios.Core/Territorios.Core.csproj" />
+    <Project Path="src/Territorios.Infrastructure/Territorios.Infrastructure.csproj" />
+    <Project Path="src/Territorios.Shared/Territorios.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Territorios.ArchitectureTests/Territorios.ArchitectureTests.csproj" />
+    <Project Path="tests/Territorios.IntegrationTests/Territorios.IntegrationTests.csproj" />
+    <Project Path="tests/Territorios.UnitTests/Territorios.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Territorios.Importador/Territorios.Importador.csproj" />
+  </Folder>
+</Solution>
