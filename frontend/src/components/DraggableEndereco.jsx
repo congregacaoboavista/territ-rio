@@ -26,7 +26,7 @@ export default function DraggableEndereco({ end, onClick, isBloqueado, taVazio, 
   const cartas = String(end.status).toLowerCase() === 'cartas';
 
   let caixa = 'bg-white border-slate-800';
-  if (isBloqueado) caixa = 'bg-gray-100 border-gray-300';
+  if (isBloqueado) caixa = 'bg-gray-100 border-gray-400';
   else if (marcada) caixa = 'bg-marca border-marca';
 
   return (

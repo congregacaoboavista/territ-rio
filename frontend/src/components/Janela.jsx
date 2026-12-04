@@ -1,13 +1,19 @@
 import { useEffect, useEffectEvent, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
+// Num toque duplo, o 2º toque cai num botão da janela que o 1º acabou de abrir
+// (ex.: confirmar "Não visitar" sem ler). Toques nesse intervalo são ignorados.
+const TEMPO_PARA_ARMAR_MS = 600;
+
 // Janela por cima da tela: sobe de baixo no celular e fica no centro no computador.
 // Fecha com Esc, com o X ou tocando fora.
 export function Janela({ titulo, subtitulo, onFechar, children }) {
   const tituloId = useId();
   const fecharComEsc = useEffectEvent(() => onFechar());
+  const abertaEm = useRef(0);
 
   useEffect(() => {
+    abertaEm.current = performance.now();
     const aoTeclar = e => {
       if (e.key === 'Escape') fecharComEsc();
     };
@@ -15,9 +21,18 @@ export function Janela({ titulo, subtitulo, onFechar, children }) {
     return () => document.removeEventListener('keydown', aoTeclar);
   }, []);
 
+  // Fase de captura: barra o toque antes de chegar a qualquer botão ou ao fundo.
+  const ignorarToqueApressado = e => {
+    if (performance.now() - abertaEm.current < TEMPO_PARA_ARMAR_MS) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/40 backdrop-blur-sm sm:p-4"
+      onClickCapture={ignorarToqueApressado}
       onClick={onFechar}
     >
       <div

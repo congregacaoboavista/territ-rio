@@ -14,7 +14,7 @@ export default function CampoSenha({ value, onChange, placeholder, autoComplete 
         autoComplete={autoComplete}
         value={value}
         onChange={onChange}
-        className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-4 pr-12 py-3 outline-none focus:border-marca focus:ring-4 focus:ring-marca/10 focus:bg-white transition text-slate-700"
+        className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-4 pr-12 py-3 [&::-ms-reveal]:hidden outline-none focus:border-marca focus:ring-4 focus:ring-marca/10 focus:bg-white transition text-slate-700"
       />
       <button
         type="button"
