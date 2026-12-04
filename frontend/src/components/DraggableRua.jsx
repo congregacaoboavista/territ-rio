@@ -23,9 +23,9 @@ export default function DraggableRua({ rua, editando, onEditar, children }) {
   };
 
   return (
-    <div ref={setNodeRef} style={style} className="mb-6 rounded-xl border border-gray-100 overflow-hidden shadow-sm bg-white">
+    <div ref={setNodeRef} style={style} className="mb-6 rounded-2xl border border-gray-100 overflow-hidden shadow-cartao bg-white">
       {/* TÍTULO DA RUA */}
-      <div className="bg-gray-50 px-4 py-3 font-semibold text-slate-800 text-lg border-b border-gray-100 flex items-center justify-between relative">
+      <div className="bg-gradient-to-b from-gray-50 to-gray-50/40 px-4 py-3 font-semibold text-slate-800 text-lg border-b border-gray-100 flex items-center justify-between relative">
         {/* Alça para arrastar a rua inteira */}
         {editando && (
           <div

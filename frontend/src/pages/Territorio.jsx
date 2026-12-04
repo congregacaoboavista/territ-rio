@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Map as MapIcon, Settings, LogOut, Pencil, Plus } from 'lucide-react';
+import { Map as MapIcon, Pencil, Plus } from 'lucide-react';
 import MapModal from '@/components/MapModal';
+import { AcoesConta, BotaoRedondo, BotaoVoltar } from '@/components/Botoes';
+import CartaoProgresso from '@/components/CartaoProgresso';
 import { CONGREGACAO } from '@/config/congregacao';
 import { BotaoEditar, FaixaEdicao, JanelaEdicao, BotaoSalvar, BotaoPerigo, campoEdicao, rotuloEdicao } from '@/components/ModoEdicao';
 import { useSessao } from '@/contexts/sessao';
@@ -53,12 +55,6 @@ function montarTerritorio(data) {
 
   return { territorio, quadras };
 }
-
-const getCircleColor = prog => {
-  if (prog < 20) return '#f97316'; // orange
-  if (prog < 75) return '#3b82f6'; // blue
-  return '#22c55e'; // green
-};
 
 export default function Territorio() {
   const { id } = useParams();
@@ -222,22 +218,7 @@ export default function Territorio() {
 
   return (
     <main className="min-h-screen bg-gray-50 sm:p-4 relative">
-      <div className="absolute top-6 right-6 hidden sm:flex items-center gap-2 z-20">
-        {logado ? (
-          <>
-             <Link to="/admin" className="text-[#0A4D3C] bg-[#0A4D3C]/10 hover:bg-[#0A4D3C]/20 px-3 py-1.5 rounded-full text-sm font-bold transition-all" title="Painel de Administração">
-                Admin
-             </Link>
-             <button onClick={handleLogout} className="text-red-500 bg-red-50 hover:bg-red-100 p-2 rounded-full transition-all" title="Sair">
-                <LogOut size={16} />
-             </button>
-          </>
-        ) : (
-          <Link to="/login" className="text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition-colors" title="Acesso Admin">
-            <Settings size={20} />
-          </Link>
-        )}
-      </div>
+      <AcoesConta logado={logado} onSair={handleLogout} className="absolute top-6 right-6 z-20 hidden sm:flex" />
 
       {editando && (
         <div className="max-w-4xl mx-auto sticky top-0 z-40 sm:top-4">
@@ -248,17 +229,13 @@ export default function Territorio() {
       <div className="bg-white min-h-screen sm:min-h-[calc(100vh-2rem)] max-w-4xl mx-auto rounded-t-3xl sm:rounded-3xl p-6 sm:p-8 shadow-sm">
 
         {/* CABEÇALHO */}
-        <header className="text-center pb-8 pt-2 px-1 relative">
-          <button
-            onClick={() => setIsMapOpen(true)}
-            className="absolute left-0 top-0 text-[#0A4D3C] hover:text-[#083d2f] bg-[#0A4D3C]/10 hover:bg-[#0A4D3C]/20 p-2 rounded-full transition-all"
-            title="Ver Mapa Geral"
-          >
-            <MapIcon size={20} />
-          </button>
-          {ehAdmin && !editando && (
-            <BotaoEditar onClick={() => setEditando(true)} className="absolute left-12 top-0" />
-          )}
+        <header className="text-center pb-8 pt-14 sm:pt-2 px-1 relative">
+          <div className="absolute left-0 top-0 flex items-center gap-2">
+            <BotaoRedondo onClick={() => setIsMapOpen(true)} title="Ver Mapa Geral">
+              <MapIcon size={20} />
+            </BotaoRedondo>
+            {ehAdmin && !editando && <BotaoEditar onClick={() => setEditando(true)} />}
+          </div>
 
           {editando ? (
             <button onClick={() => abrirJanela({ tipo: 'territorio' })} className="inline-flex items-center gap-2 text-[22px] sm:text-3xl font-bold text-slate-800 tracking-tight uppercase">
@@ -273,12 +250,7 @@ export default function Territorio() {
 
           <div className="relative mt-2 flex items-center justify-center">
             <p className="text-gray-500">Escolha a quadra</p>
-            <Link
-              to="/"
-              className="absolute right-0 bg-[#0A4D3C] text-white px-3 py-1.5 rounded-lg text-sm font-medium shadow-sm hover:scale-105 active:scale-95 transition-transform"
-            >
-              &lt; Voltar
-            </Link>
+            <BotaoVoltar to="/" className="absolute right-0" />
           </div>
         </header>
 
@@ -290,60 +262,33 @@ export default function Territorio() {
             </div>
           ) : (
             quadras.map(q => (
-              <div key={q.id} className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col items-center relative">
-
-                {/* No modo edição o cartão inteiro abre a janela da quadra */}
-                {editando && (
-                  <button
-                    onClick={() => abrirJanela({ tipo: 'quadra', q })}
-                    className="absolute inset-0 z-20 rounded-2xl ring-2 ring-amber-300 bg-amber-50/20 flex items-start justify-end p-3"
-                    title="Editar quadra"
-                  >
-                    <Pencil size={15} className="text-amber-600" />
-                  </button>
-                )}
-
-                <h2 className="font-bold text-slate-900 uppercase text-center mb-1">{q.nome}</h2>
-
-                <p className="text-[10px] text-gray-400 mb-4 uppercase">{territorio?.bairro || CONGREGACAO.bairroPadrao}</p>
-
-                <Link to={`/quadra/${q.id}`} className="flex flex-col items-center cursor-pointer transition-transform hover:scale-[1.02] w-full">
-                  {/* Círculo de Progresso */}
-                  <div className="relative w-20 h-20 flex items-center justify-center mb-4">
-                  <svg className="w-full h-full -rotate-90">
-                    <circle cx="40" cy="40" r="34" stroke="#f1f5f9" strokeWidth="6" fill="none" />
-                    <circle
-                      cx="40" cy="40" r="34" stroke={getCircleColor(q.progresso)} strokeWidth="6" fill="none"
-                      strokeDasharray="213" strokeDashoffset={213 - (213 * q.progresso) / 100}
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span className="absolute font-bold text-lg text-slate-800">{q.progresso}%</span>
-                </div>
-
-                <p className="text-[10px] text-gray-400 mb-4 uppercase">Concluído</p>
-
-                <div className="w-full border-t border-gray-50 pt-3 flex flex-col items-center">
-                  <span className="text-[11px] text-gray-500 mb-1 text-center leading-tight">
+              <CartaoProgresso
+                key={q.id}
+                titulo={q.nome}
+                subtitulo={territorio?.bairro || CONGREGACAO.bairroPadrao}
+                progresso={q.progresso}
+                to={`/quadra/${q.id}`}
+                acao="Ver endereços"
+                detalhe={(
+                  <span className="text-[11px] text-gray-500 text-center leading-tight">
                     {q.totalEnderecos === 0
                       ? 'Nenhuma casa'
                       : q.totalEnderecos === q.completos
                         ? `Todas as ${q.totalEnderecos} casas concluídas`
                         : `Faltam ${q.totalEnderecos - q.completos} casas de ${q.totalEnderecos}`}
                   </span>
-                  <button className="text-[10px] font-bold text-blue-600 flex items-center justify-center gap-1 uppercase mt-1">
-                    Ver endereços &rarr;
-                  </button>
-                </div>
-                </Link>
-              </div>
+                )}
+                editando={editando}
+                onEditar={() => abrirJanela({ tipo: 'quadra', q })}
+                rotuloEditar="Editar quadra"
+              />
             ))
           )}
 
           {editando && (
             <button
               onClick={() => abrirJanela({ tipo: 'novaQuadra' })}
-              className="rounded-2xl border-2 border-dashed border-amber-300 text-amber-800 font-bold min-h-[200px] flex flex-col items-center justify-center gap-2 hover:bg-amber-50"
+              className="rounded-3xl border-2 border-dashed border-amber-300 text-amber-800 font-bold min-h-[200px] flex flex-col items-center justify-center gap-2 hover:bg-amber-50"
             >
               <Plus size={28} />
               Nova quadra

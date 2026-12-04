@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Check, Pencil } from 'lucide-react';
+import { Ban, Check, Mail, MessageCircle, Pencil } from 'lucide-react';
 
 // Uma casa na grade da quadra.
 // Fora do modo edição: tocar marca a casa (desmarcar só o administrador).
@@ -21,6 +21,13 @@ export default function DraggableEndereco({ end, onClick, isBloqueado, taVazio, 
     zIndex: isDragging ? 10 : 1,
     opacity: isDragging ? 0.8 : 1,
   };
+
+  const marcada = !taVazio && !isBloqueado;
+  const cartas = String(end.status).toLowerCase() === 'cartas';
+
+  let caixa = 'bg-white border-slate-800';
+  if (isBloqueado) caixa = 'bg-gray-100 border-gray-400';
+  else if (marcada) caixa = 'bg-marca border-marca';
 
   return (
     <div
@@ -51,36 +58,30 @@ export default function DraggableEndereco({ end, onClick, isBloqueado, taVazio, 
       )}
 
       <button
+        type="button"
         onClick={() => onClick(end)}
-        className={`flex items-center gap-2.5 w-full p-3 ${editando ? 'ml-6' : ''}`}
+        className={`flex items-center gap-2.5 w-full p-3 transition active:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-marca/40 ${editando ? 'ml-6' : ''}`}
       >
-        {/* Lado Esquerdo: Ícone + Checkbox */}
+        {/* Lado esquerdo: ícone + caixa */}
         <div className="flex items-center gap-2 flex-shrink-0 w-14 justify-end">
-          {!taVazio && !isBloqueado && (String(end.status).toLowerCase() === 'cartas' ? (
-            <span className="text-[14px] leading-none">✉️</span>
+          {marcada && (cartas ? (
+            <Mail size={16} className="text-blue-600" aria-label="Carta" />
           ) : (
-            <span className="text-[14px] leading-none">🗣️</span>
+            <MessageCircle size={16} className="text-green-600" aria-label="Falado" />
           ))}
-          {isBloqueado && (
-            <span className="text-[12px] leading-none">❌</span>
-          )}
+          {isBloqueado && <Ban size={15} className="text-red-500" aria-label="Não visitar" />}
 
-          <div className={`w-8 h-8 rounded flex items-center justify-center border-[3px] font-bold flex-shrink-0
-            ${!taVazio && !isBloqueado ? 'bg-gray-200 border-black' : 'bg-white border-black'}
-            ${isBloqueado ? 'bg-gray-100 border-gray-400' : ''}
-          `}>
-            {!taVazio && !isBloqueado && (
-              <Check size={20} strokeWidth={4} className="text-black" />
-            )}
+          <div className={`w-8 h-8 rounded-lg flex items-center justify-center border-[3px] flex-shrink-0 transition-colors ${caixa}`}>
+            {marcada && <Check size={20} strokeWidth={4} className="text-white" />}
           </div>
         </div>
 
-        {/* Lado Direito: Número e Data */}
-        <div className="flex items-center gap-2 flex-wrap flex-1">
-          <span className={`text-xl font-bold leading-none ${isBloqueado ? 'line-through text-gray-500' : 'text-slate-800'}`}>
+        {/* Lado direito: número e data */}
+        <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
+          <span className={`text-xl font-bold leading-none break-all ${isBloqueado ? 'line-through text-gray-500' : 'text-slate-800'}`}>
             {end.numero}
           </span>
-          {!taVazio && !isBloqueado && end.data_visita && (
+          {marcada && end.data_visita && (
             <span className="text-xs text-gray-500 font-medium leading-none">
               ({formatData(end.data_visita)})
             </span>
