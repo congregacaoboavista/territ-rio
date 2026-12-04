@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { X, UserCheck, Mail, Ban, Map as MapIcon, Settings, LogOut, Pencil, Plus } from 'lucide-react';
+import { UserCheck, Mail, Ban, Map as MapIcon, Pencil, Plus } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, rectSortingStrategy, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import DraggableEndereco from '@/components/DraggableEndereco';
 import DraggableRua from '@/components/DraggableRua';
 import MapModal from '@/components/MapModal';
+import { AcoesConta, BotaoRedondo, BotaoVoltar } from '@/components/Botoes';
+import { Janela, JanelaConfirmacao } from '@/components/Janela';
 import { BotaoEditar, FaixaEdicao, JanelaEdicao, BotaoSalvar, BotaoPerigo, PreviaNumeros, campoEdicao, rotuloEdicao } from '@/components/ModoEdicao';
 import { CONGREGACAO } from '@/config/congregacao';
 import { useSessao } from '@/contexts/sessao';
@@ -119,6 +121,14 @@ const formatData = dateString => {
   return `${day}/${month}/${year?.substring(2)}`;
 };
 
+// Como cada marcação aparece na janela de desmarcar.
+const ROTULO_STATUS = { falado: 'Falei nessa casa', cartas: 'Coloquei uma carta' };
+
+const nomeDaRua = end => end.rua || 'Sem Rua';
+
+const botaoAcao =
+  'group flex flex-col items-center justify-start p-3 rounded-2xl border border-gray-200 bg-white shadow-cartao active:scale-95 transition focus-visible:outline-none focus-visible:ring-4';
+
 export default function Quadra() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -135,6 +145,19 @@ export default function Quadra() {
   // Estados do Modal
   const [modalAberto, setModalAberto] = useState(false);
   const [enderecoSelecionado, setEnderecoSelecionado] = useState(null);
+  // Janela de confirmação/aviso da marcação:
+  //   { tipo: 'desmarcar', end } | { tipo: 'bloquear', end } | { tipo: 'aviso', titulo, subtitulo, mensagem }
+  const [dialogo, setDialogo] = useState(null);
+  // Num toque duplo, o segundo toque cai na casa que estava embaixo da janela
+  // que acabou de fechar. Toques nas casas logo depois de fechar são ignorados.
+  const fechouJanelaEm = useRef(0);
+  const marcarFechamento = () => {
+    fechouJanelaEm.current = Date.now();
+  };
+  const fecharDialogo = () => {
+    marcarFechamento();
+    setDialogo(null);
+  };
 
   // Modo edição. Vindo de "nova quadra" ou "editar ruas e casas" (?editar=1),
   // o administrador já entra editando. Ao sair da conta desliga sozinho.
@@ -229,9 +252,12 @@ export default function Quadra() {
   };
 
   const handleEnderecoClick = endereco => {
+    if (Date.now() - fechouJanelaEm.current < 600) return;
+
     // Se for "Não Visitar" ou estiver bloqueado
+    const subtitulo = `Nº ${endereco.numero} · ${nomeDaRua(endereco)}`;
     if (casaBloqueada(endereco)) {
-      alert('Este endereço está bloqueado (Não Visitar).');
+      setDialogo({ tipo: 'aviso', titulo: 'Não visitar', subtitulo, mensagem: 'Este endereço está bloqueado (Não Visitar).' });
       return;
     }
 
@@ -239,13 +265,15 @@ export default function Quadra() {
     // Antes qualquer um desmarcava, e marcações certas eram apagadas por engano.
     if (!isVazioOuLivre(endereco.status)) {
       if (!ehAdmin) {
-        alert('Esta casa já foi marcada. Se foi por engano, avise o responsável pelo território.');
+        setDialogo({
+          tipo: 'aviso',
+          titulo: 'Casa já marcada',
+          subtitulo,
+          mensagem: 'Esta casa já foi marcada. Se foi por engano, avise o responsável pelo território.',
+        });
         return;
       }
-      const confirmar = window.confirm('Você gostaria de desmarcar essa casa?');
-      if (confirmar) {
-        atualizarStatusNoBanco(endereco.id, 'livre');
-      }
+      setDialogo({ tipo: 'desmarcar', end: endereco });
       return;
     }
 
@@ -261,6 +289,7 @@ export default function Quadra() {
     // Atualiza na tela imediatamente pra UX ficar rápida
     setRuasAgrupadas(prev => trocarCasa(prev, enderecoId, e => ({ ...e, status: novoStatus, data_visita: hoje })));
 
+    marcarFechamento();
     setModalAberto(false);
     setEnderecoSelecionado(null);
 
@@ -270,7 +299,12 @@ export default function Quadra() {
 
     if (erro) {
       console.error('Erro ao salvar endereço:', erro);
-      alert(erro instanceof ErroApi ? erro.message : 'Houve um erro ao tentar salvar.');
+      setModalAberto(false); // o aviso não fica empilhado com outra janela
+      setDialogo({
+        tipo: 'aviso',
+        titulo: 'Não foi possível salvar',
+        mensagem: erro instanceof ErroApi ? erro.message : 'Houve um erro ao tentar salvar.',
+      });
       fetchQuadraEEnderecos(); // Recarrega caso falhe
       return;
     }
@@ -450,22 +484,7 @@ export default function Quadra() {
 
   return (
     <main className="min-h-screen bg-gray-50 sm:p-4 relative">
-      <div className="absolute top-6 right-6 hidden sm:flex items-center gap-2 z-20">
-        {logado ? (
-          <>
-             <Link to="/admin" className="text-[#0A4D3C] bg-[#0A4D3C]/10 hover:bg-[#0A4D3C]/20 px-3 py-1.5 rounded-full text-sm font-bold transition-all" title="Painel de Administração">
-                Admin
-             </Link>
-             <button onClick={handleLogout} className="text-red-500 bg-red-50 hover:bg-red-100 p-2 rounded-full transition-all" title="Sair">
-                <LogOut size={16} />
-             </button>
-          </>
-        ) : (
-          <Link to="/login" className="text-gray-400 hover:text-gray-600 bg-gray-100 hover:bg-gray-200 p-2 rounded-full transition-colors" title="Acesso Admin">
-            <Settings size={20} />
-          </Link>
-        )}
-      </div>
+      <AcoesConta logado={logado} onSair={handleLogout} className="absolute top-6 right-6 z-20 hidden sm:flex" />
 
       {editando && (
         <div className="max-w-4xl mx-auto sticky top-0 z-40 sm:top-4">
@@ -477,16 +496,12 @@ export default function Quadra() {
 
         {/* CABEÇALHO PADRONIZADO */}
         <header className="text-center pb-6 pt-2 px-1 relative">
-          <button
-            onClick={() => setIsMapOpen(true)}
-            className="absolute left-0 top-0 text-[#0A4D3C] hover:text-[#083d2f] bg-[#0A4D3C]/10 hover:bg-[#0A4D3C]/20 p-2 rounded-full transition-all"
-            title="Ver Mapa Geral"
-          >
-            <MapIcon size={20} />
-          </button>
-          {ehAdmin && !editando && (
-            <BotaoEditar onClick={() => setEditando(true)} className="absolute left-12 top-0" />
-          )}
+          <div className="absolute left-0 top-0 flex items-center gap-2">
+            <BotaoRedondo onClick={() => setIsMapOpen(true)} title="Ver Mapa Geral">
+              <MapIcon size={20} />
+            </BotaoRedondo>
+            {ehAdmin && !editando && <BotaoEditar onClick={() => setEditando(true)} />}
+          </div>
 
           {editando ? (
             <button onClick={() => abrirJanela({ tipo: 'quadra' })} className="inline-flex items-center gap-2 text-[22px] sm:text-3xl font-bold text-slate-800 tracking-tight uppercase">
@@ -504,19 +519,9 @@ export default function Quadra() {
                {quadra?.territorio_nome} - {quadra?.territorio_bairro || CONGREGACAO.bairroPadrao}
             </p>
             {quadra?.territorio_id ? (
-              <Link
-                to={`/territorio/${quadra.territorio_id}`}
-                className="absolute right-0 bg-[#0A4D3C] text-white px-3 py-1.5 rounded-lg text-sm font-medium shadow-sm hover:scale-105 active:scale-95 transition-transform"
-              >
-                &lt; Voltar
-              </Link>
+              <BotaoVoltar to={`/territorio/${quadra.territorio_id}`} className="absolute right-0" />
             ) : (
-               <button
-                 onClick={() => navigate(-1)}
-                 className="absolute right-0 bg-[#0A4D3C] text-white px-3 py-1.5 rounded-lg text-sm font-medium shadow-sm hover:scale-105 active:scale-95 transition-transform"
-               >
-                 &lt; Voltar
-               </button>
+              <BotaoVoltar onClick={() => navigate(-1)} className="absolute right-0" />
             )}
           </div>
         </header>
@@ -597,65 +602,111 @@ export default function Quadra() {
           )}
         </div>
 
-        {/* MODAL DE AÇÕES */}
+        {/* JANELA DE MARCAR */}
         {modalAberto && enderecoSelecionado && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-              <div className="flex justify-between items-center p-6 border-b border-gray-100">
-                <div>
-                  <h3 className="font-bold text-lg text-slate-800">Nº {enderecoSelecionado.numero}</h3>
-                  <p className="text-xs text-gray-500">{enderecoSelecionado.rua}</p>
+          <Janela
+            titulo={`Nº ${enderecoSelecionado.numero}`}
+            subtitulo={nomeDaRua(enderecoSelecionado)}
+            onFechar={() => {
+              marcarFechamento();
+              setModalAberto(false);
+            }}
+          >
+            <div className="px-5 pb-6 grid grid-cols-3 gap-3">
+              <button
+                type="button"
+                onClick={() => atualizarStatusNoBanco(enderecoSelecionado.id, 'falado')}
+                className={`${botaoAcao} hover:border-green-300 hover:bg-green-50 focus-visible:ring-green-200`}
+              >
+                <div className="w-12 h-12 rounded-full bg-green-50 ring-1 ring-green-100 flex items-center justify-center text-green-600 mb-2 transition-colors group-hover:bg-green-100">
+                  <UserCheck size={22} />
                 </div>
-                <button
-                  onClick={() => setModalAberto(false)}
-                  className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200"
-                >
-                  <X size={18} />
-                </button>
-              </div>
+                <span className="text-[10px] font-bold text-center text-slate-700 leading-snug">
+                  Falei nessa<br/>casa
+                </span>
+              </button>
 
-              <div className="p-5 grid grid-cols-3 gap-3">
-                <button
-                  onClick={() => atualizarStatusNoBanco(enderecoSelecionado.id, 'falado')}
-                  className="flex flex-col items-center justify-start p-3 rounded-2xl border border-gray-200 bg-white shadow-sm hover:border-green-400 hover:bg-green-50 focus:bg-green-50 active:scale-95 transition-all"
-                >
-                  <div className="w-12 h-12 rounded-full bg-green-50 flex items-center justify-center text-green-600 mb-2">
-                    <UserCheck size={22} />
-                  </div>
-                  <span className="text-[10px] font-bold text-center text-slate-700 leading-snug">
-                    Falei nessa<br/>casa
-                  </span>
-                </button>
+              <button
+                type="button"
+                onClick={() => atualizarStatusNoBanco(enderecoSelecionado.id, 'cartas')}
+                className={`${botaoAcao} hover:border-blue-300 hover:bg-blue-50 focus-visible:ring-blue-200`}
+              >
+                <div className="w-12 h-12 rounded-full bg-blue-50 ring-1 ring-blue-100 flex items-center justify-center text-blue-600 mb-2 transition-colors group-hover:bg-blue-100">
+                  <Mail size={22} />
+                </div>
+                <span className="text-[10px] font-bold text-center text-slate-700 leading-snug">
+                  Coloquei uma<br/>carta
+                </span>
+              </button>
 
-                <button
-                  onClick={() => atualizarStatusNoBanco(enderecoSelecionado.id, 'cartas')}
-                  className="flex flex-col items-center justify-start p-3 rounded-2xl border border-gray-200 bg-white shadow-sm hover:border-blue-400 hover:bg-blue-50 focus:bg-blue-50 active:scale-95 transition-all"
-                >
-                  <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 mb-2">
-                    <Mail size={22} />
-                  </div>
-                  <span className="text-[10px] font-bold text-center text-slate-700 leading-snug">
-                    Coloquei uma<br/>carta
-                  </span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    const confirmBlock = window.confirm('Certeza que deseja bloquear este endereço?');
-                    if (confirmBlock) atualizarStatusNoBanco(enderecoSelecionado.id, 'bloqueado');
-                  }}
-                  className="flex flex-col items-center justify-start p-3 rounded-2xl border border-gray-200 bg-white shadow-sm hover:border-red-400 hover:bg-red-50 focus:bg-red-50 active:scale-95 transition-all"
-                >
-                  <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center text-red-500 mb-2">
-                    <Ban size={22} />
-                  </div>
-                  <span className="text-[10px] font-bold text-center text-slate-700 leading-snug">
-                    Não<br/>visitar
-                  </span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const end = enderecoSelecionado;
+                  setModalAberto(false);
+                  setEnderecoSelecionado(null);
+                  setDialogo({ tipo: 'bloquear', end });
+                }}
+                className={`${botaoAcao} hover:border-red-300 hover:bg-red-50 focus-visible:ring-red-200`}
+              >
+                <div className="w-12 h-12 rounded-full bg-red-50 ring-1 ring-red-100 flex items-center justify-center text-red-500 mb-2 transition-colors group-hover:bg-red-100">
+                  <Ban size={22} />
+                </div>
+                <span className="text-[10px] font-bold text-center text-slate-700 leading-snug">
+                  Não<br/>visitar
+                </span>
+              </button>
             </div>
-          </div>
+          </Janela>
+        )}
+
+        {/* CONFIRMAÇÕES E AVISOS DA MARCAÇÃO */}
+        {dialogo?.tipo === 'aviso' && (
+          <JanelaConfirmacao titulo={dialogo.titulo} subtitulo={dialogo.subtitulo} onFechar={fecharDialogo}>
+            {dialogo.mensagem}
+          </JanelaConfirmacao>
+        )}
+
+        {dialogo?.tipo === 'desmarcar' && (
+          <JanelaConfirmacao
+            titulo={`Desmarcar a casa ${dialogo.end.numero}?`}
+            subtitulo={nomeDaRua(dialogo.end)}
+            textoConfirmar="Desmarcar"
+            tom="perigo"
+            onConfirmar={() => {
+              const enderecoId = dialogo.end.id;
+              setDialogo(null);
+              atualizarStatusNoBanco(enderecoId, 'livre');
+            }}
+            onFechar={fecharDialogo}
+          >
+            {ROTULO_STATUS[String(dialogo.end.status).toLowerCase()] ? (
+              <>
+                Ela está marcada como{' '}
+                <strong className="text-slate-800">&ldquo;{ROTULO_STATUS[String(dialogo.end.status).toLowerCase()]}&rdquo;</strong>
+                {dialogo.end.data_visita && <> em {formatData(dialogo.end.data_visita)}</>}.
+              </>
+            ) : (
+              'Ela está marcada.'
+            )}
+          </JanelaConfirmacao>
+        )}
+
+        {dialogo?.tipo === 'bloquear' && (
+          <JanelaConfirmacao
+            titulo={`Marcar a casa ${dialogo.end.numero} como Não visitar?`}
+            subtitulo={nomeDaRua(dialogo.end)}
+            textoConfirmar="Não visitar"
+            tom="perigo"
+            onConfirmar={() => {
+              const enderecoId = dialogo.end.id;
+              setDialogo(null);
+              atualizarStatusNoBanco(enderecoId, 'bloqueado');
+            }}
+            onFechar={fecharDialogo}
+          >
+            Depois, só a administração consegue desfazer.
+          </JanelaConfirmacao>
         )}
       </div>
 

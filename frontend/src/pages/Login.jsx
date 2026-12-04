@@ -1,12 +1,31 @@
 import { useState, useEffect } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
-import { Lock, UserPlus } from 'lucide-react';
+import { ChevronLeft, Lock, UserPlus } from 'lucide-react';
 import { useSessao } from '@/contexts/sessao';
 import { authService } from '@/services/recursos';
 import Carregando from '@/components/Carregando';
+import CampoSenha from '@/components/CampoSenha';
 
 // O servidor exige no mínimo 8 caracteres na senha do administrador.
 const SENHA_MINIMA = 8;
+
+const cartao =
+  'bg-white rounded-3xl w-full max-w-sm p-8 border border-gray-100 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_12px_32px_-12px_rgba(16,24,40,0.12)] flex flex-col items-center animate-surgir';
+const icone = 'w-16 h-16 bg-marca/10 text-marca rounded-full ring-8 ring-marca/5 flex items-center justify-center mb-6';
+const campo =
+  'w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-marca focus:ring-4 focus:ring-marca/10 focus:bg-white transition text-slate-700';
+const botaoPrincipal =
+  'w-full bg-marca hover:bg-marca-escura text-white font-bold rounded-xl px-4 py-3 transition md:mt-2 shadow-sm shadow-marca/20 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-marca/30';
+
+// Mensagem de erro dentro do cartão, no lugar da caixinha do navegador.
+function MensagemErro({ texto }) {
+  if (!texto) return null;
+  return (
+    <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-100 rounded-xl px-4 py-2.5">
+      {texto}
+    </p>
+  );
+}
 
 export default function Login() {
   const navigate = useNavigate();
@@ -15,6 +34,7 @@ export default function Login() {
   const [usuario, setUsuario] = useState('');
   const [senha, setSenha] = useState('');
   const [loading, setLoading] = useState(false);
+  const [erro, setErro] = useState('');
   // Banco sem nenhum usuário = sistema recém-instalado numa congregação nova.
   // Nesse caso a tela vira "criar o primeiro administrador".
   const [primeiroAcesso, setPrimeiroAcesso] = useState(false);
@@ -42,20 +62,21 @@ export default function Login() {
 
   const handleCriarAdmin = async e => {
     e.preventDefault();
-    if (!nome.trim() || !usuario.trim() || !senha) return alert('Preencha todos os campos!');
-    if (senha.length < SENHA_MINIMA) return alert(`A senha precisa ter no mínimo ${SENHA_MINIMA} caracteres.`);
+    setErro('');
+    if (!nome.trim() || !usuario.trim() || !senha) return setErro('Preencha todos os campos!');
+    if (senha.length < SENHA_MINIMA) return setErro(`A senha precisa ter no mínimo ${SENHA_MINIMA} caracteres.`);
 
     setLoading(true);
     try {
       // O servidor confere de novo na hora de gravar: se alguém já criou, não cria outro.
       await criarPrimeiroAdmin({ nome: nome.trim(), login: usuario.toLowerCase().trim(), senha });
       irParaDestino();
-    } catch (erro) {
-      if (erro?.codigo === 'PRIMEIRO_ACESSO_JA_FEITO') {
+    } catch (falha) {
+      if (falha?.codigo === 'PRIMEIRO_ACESSO_JA_FEITO') {
         setPrimeiroAcesso(false);
-        alert('O administrador já foi criado. Faça login.');
+        setErro('O administrador já foi criado. Faça login.');
       } else {
-        alert('Erro ao criar o administrador: ' + erro.message);
+        setErro('Erro ao criar o administrador: ' + falha.message);
       }
     } finally {
       setLoading(false);
@@ -66,13 +87,14 @@ export default function Login() {
     e.preventDefault();
     if (!usuario || !senha) return;
 
+    setErro('');
     setLoading(true);
     try {
       // A senha é conferida só no servidor, que devolve o cookie de sessão.
       await entrar(usuario.toLowerCase().trim(), senha);
       irParaDestino();
-    } catch (erro) {
-      alert(erro.message);
+    } catch (falha) {
+      setErro(falha.message);
     } finally {
       setLoading(false);
     }
@@ -86,8 +108,8 @@ export default function Login() {
   if (primeiroAcesso) {
     return (
       <main className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="bg-white rounded-3xl w-full max-w-sm p-8 shadow-sm border border-gray-100 flex flex-col items-center">
-          <div className="w-16 h-16 bg-[#0A4D3C]/10 text-[#0A4D3C] rounded-full flex items-center justify-center mb-6">
+        <div className={cartao}>
+          <div className={icone}>
             <UserPlus size={32} />
           </div>
           <h1 className="text-2xl font-bold text-slate-800 mb-2">Primeiro acesso</h1>
@@ -99,7 +121,7 @@ export default function Login() {
               placeholder="Seu nome"
               value={nome}
               onChange={e => setNome(e.target.value)}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-[#0A4D3C] transition-colors text-slate-700"
+              className={campo}
             />
             <input
               type="text"
@@ -107,22 +129,21 @@ export default function Login() {
               autoComplete="username"
               value={usuario}
               onChange={e => setUsuario(e.target.value)}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-[#0A4D3C] transition-colors text-slate-700"
+              className={campo}
             />
-            <input
-              type="password"
+            <CampoSenha
               placeholder={`Senha (mínimo ${SENHA_MINIMA} caracteres)`}
               autoComplete="new-password"
               value={senha}
               onChange={e => setSenha(e.target.value)}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-[#0A4D3C] transition-colors text-slate-700"
             />
             <p className="text-[11px] text-gray-400 -mt-1 ml-1">A senha precisa ter no mínimo {SENHA_MINIMA} caracteres.</p>
+            <MensagemErro texto={erro} />
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#0A4D3C] hover:bg-[#083d2f] text-white font-bold rounded-xl px-4 py-3 transition-colors md:mt-2 shadow-sm disabled:opacity-50"
+              className={botaoPrincipal}
             >
               {loading ? 'Criando...' : 'Criar administrador'}
             </button>
@@ -134,8 +155,8 @@ export default function Login() {
 
   return (
     <main className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl w-full max-w-sm p-8 shadow-sm border border-gray-100 flex flex-col items-center">
-        <div className="w-16 h-16 bg-[#0A4D3C]/10 text-[#0A4D3C] rounded-full flex items-center justify-center mb-6">
+      <div className={cartao}>
+        <div className={icone}>
           <Lock size={32} />
         </div>
         <h1 className="text-2xl font-bold text-slate-800 mb-2">Acesso Restrito</h1>
@@ -148,27 +169,30 @@ export default function Login() {
             autoComplete="username"
             value={usuario}
             onChange={e => setUsuario(e.target.value)}
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-[#0A4D3C] transition-colors text-slate-700"
+            className={campo}
           />
-          <input
-            type="password"
+          <CampoSenha
             placeholder="Senha de acesso"
             autoComplete="current-password"
             value={senha}
             onChange={e => setSenha(e.target.value)}
-            className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-[#0A4D3C] transition-colors text-slate-700"
           />
+          <MensagemErro texto={erro} />
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#0A4D3C] hover:bg-[#083d2f] text-white font-bold rounded-xl px-4 py-3 transition-colors md:mt-2 shadow-sm disabled:opacity-50"
+            className={botaoPrincipal}
           >
             {loading ? 'Acessando...' : 'Entrar'}
           </button>
         </form>
 
-        <Link to="/" className="mt-8 text-sm text-gray-400 hover:text-gray-600 font-medium">
+        <Link
+          to="/"
+          className="mt-8 inline-flex items-center gap-1 text-sm text-gray-400 hover:text-gray-600 font-medium rounded-lg px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-marca/30"
+        >
+          <ChevronLeft size={16} />
           Voltar ao Início
         </Link>
       </div>

@@ -1,23 +1,20 @@
 import { Pencil, X } from 'lucide-react';
+import { BotaoRedondo } from '@/components/Botoes';
 
 // Peças do "modo edição" das telas públicas (início, território e quadra).
 // Quem não é administrador nunca vê nada daqui.
 
 export const campoEdicao =
-  'w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-[#0A4D3C] transition-colors text-slate-800';
+  'w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:border-marca focus:ring-4 focus:ring-marca/10 focus:bg-white transition text-slate-800';
 
 export const rotuloEdicao = 'block text-[11px] font-bold text-gray-500 uppercase tracking-wide mb-1.5';
 
 // Botão de lápis que liga o modo edição. Fica ao lado do botão do mapa.
 export function BotaoEditar({ onClick, className = '' }) {
   return (
-    <button
-      onClick={onClick}
-      className={`text-amber-700 bg-amber-100 hover:bg-amber-200 p-2 rounded-full transition-all ${className}`}
-      title="Editar"
-    >
+    <BotaoRedondo onClick={onClick} title="Editar" tom="edicao" className={className}>
       <Pencil size={20} />
-    </button>
+    </BotaoRedondo>
   );
 }
 
@@ -48,7 +45,7 @@ export function JanelaEdicao({ titulo, subtitulo, onFechar, children }) {
       onClick={onFechar}
     >
       <div
-        className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-200"
+        className="bg-white rounded-t-3xl sm:rounded-3xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto shadow-2xl animate-surgir"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex justify-between items-start gap-3 p-5 border-b border-gray-100">
@@ -57,8 +54,10 @@ export function JanelaEdicao({ titulo, subtitulo, onFechar, children }) {
             {subtitulo && <p className="text-xs text-gray-500 mt-0.5">{subtitulo}</p>}
           </div>
           <button
+            type="button"
             onClick={onFechar}
-            className="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200"
+            aria-label="Fechar"
+            className="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gray-300"
           >
             <X size={18} />
           </button>
@@ -75,7 +74,7 @@ export function BotaoSalvar({ onClick, disabled, children }) {
     <button
       onClick={onClick}
       disabled={disabled}
-      className="w-full bg-[#0A4D3C] hover:bg-[#083d2f] text-white font-bold rounded-xl px-4 py-3 transition-colors disabled:opacity-40"
+      className="w-full bg-marca hover:bg-marca-escura text-white font-bold rounded-xl px-4 py-3 shadow-sm shadow-marca/20 transition active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-marca/30"
     >
       {children}
     </button>
@@ -87,7 +86,7 @@ export function BotaoPerigo({ onClick, disabled, children }) {
     <button
       onClick={onClick}
       disabled={disabled}
-      className="w-full text-red-600 bg-red-50 hover:bg-red-100 font-bold rounded-xl px-4 py-3 transition-colors disabled:opacity-40"
+      className="w-full text-red-600 bg-red-50 hover:bg-red-100 font-bold rounded-xl px-4 py-3 transition active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-200"
     >
       {children}
     </button>
