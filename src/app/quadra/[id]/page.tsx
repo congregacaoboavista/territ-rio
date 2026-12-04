@@ -7,6 +7,7 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, rectSortingStr
 import DraggableEndereco from '@/components/DraggableEndereco';
 import DraggableRua from '@/components/DraggableRua';
 import { supabase } from '@/lib/supabase';
+import { obterPapel, sair } from '@/lib/auth';
 import { CONGREGACAO } from '@/config/congregacao';
 import Link from 'next/link';
 import MapModal from '@/components/MapModal';
@@ -51,32 +52,21 @@ export default function QuadraPage() {
   );
 
   useEffect(() => {
-    const isAdmin = localStorage.getItem('isAdmin');
-    const role = localStorage.getItem('userRole');
-    const expiry = localStorage.getItem('loginExpiry');
-    
-    if (isAdmin === 'true' && expiry && Date.now() > parseInt(expiry, 10)) {
-      localStorage.removeItem('isAdmin');
-      localStorage.removeItem('userRole');
-      localStorage.removeItem('loginExpiry');
-      setIsLogged(false);
-      setIsAdminUser(false);
-    } else if (isAdmin === 'true') {
+    obterPapel().then(papel => {
+      if (!papel) return;
       setIsLogged(true);
-      if (role === 'admin') {
+      if (papel === 'admin') {
         setIsAdminUser(true);
         // Vindo de "nova quadra" ou "editar ruas e casas": já abre editando
         if (new URLSearchParams(window.location.search).get('editar') === '1') setEditando(true);
       }
-    }
-    
+    });
+
     fetchQuadraEEnderecos();
   }, [params?.id]);
 
-  const handleLogout = () => {
-    localStorage.removeItem('isAdmin');
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('loginExpiry');
+  const handleLogout = async () => {
+    await sair();
     setIsLogged(false);
     setIsAdminUser(false);
     setEditando(false);
@@ -253,14 +243,18 @@ export default function QuadraPage() {
       setModalAberto(false);
       setEnderecoSelecionado(null);
 
-      // Envia pro Supabase
-      const { error } = await supabase
-        .from('enderecos')
-        .update({ 
-          status: novoStatus,
-          data_visita: hoje
-        })
-        .eq('id', enderecoId);
+      // Publicador (sem login) marca casa livre pela função controlada
+      // marcar_casa; o admin desmarca (status 'false') direto na tabela.
+      const desmarcar = String(novoStatus).toLowerCase() === 'false';
+      const { error } = desmarcar
+        ? await supabase
+            .from('enderecos')
+            .update({ status: 'false', data_visita: null })
+            .eq('id', enderecoId)
+        : await supabase.rpc('marcar_casa', {
+            p_endereco_id: enderecoId,
+            p_status: novoStatus,
+          });
         
       if (error) {
         console.error("Erro ao salvar endereço:", error);

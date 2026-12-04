@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { obterPapel } from '@/lib/auth';
 import { ChevronLeft, Map, Grid, MapPin, Plus, CheckCircle2, RefreshCw, Database, Trash2, Edit2, ChevronDown, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 
@@ -33,12 +34,10 @@ export default function CadastroPage() {
   const [loadingMsg, setLoadingMsg] = useState('');
 
   useEffect(() => {
-    const isAdmin = localStorage.getItem('isAdmin');
-    if (!isAdmin) {
-      router.push('/login');
-      return;
-    }
-    fetchBaseData();
+    obterPapel().then(papel => {
+      if (papel !== 'admin') { router.push('/login'); return; }
+      fetchBaseData();
+    });
   }, [router]);
 
   async function fetchBaseData() {
