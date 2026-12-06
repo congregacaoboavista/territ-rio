@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Settings, Map as MapIcon, LogOut, Pencil, Plus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { obterPapel, sair } from '@/lib/auth';
 import Link from 'next/link';
 import MapModal from '@/components/MapModal';
 import { CONGREGACAO } from '@/config/congregacao';
@@ -30,29 +31,15 @@ export default function Home() {
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
-    const isAdmin = localStorage.getItem('isAdmin');
-    const role = localStorage.getItem('userRole');
-    const expiry = localStorage.getItem('loginExpiry');
-    
-    if (isAdmin === 'true' && expiry && Date.now() > parseInt(expiry, 10)) {
-      localStorage.removeItem('isAdmin');
-      localStorage.removeItem('userRole');
-      localStorage.removeItem('loginExpiry');
-      setIsLogged(false);
-      setIsAdminUser(false);
-      return;
-    }
-    
-    if (isAdmin === 'true') {
+    obterPapel().then(papel => {
+      if (!papel) return;
       setIsLogged(true);
-      if (role === 'admin') setIsAdminUser(true);
-    }
+      if (papel === 'admin') setIsAdminUser(true);
+    });
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem('isAdmin');
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('loginExpiry');
+  const handleLogout = async () => {
+    await sair();
     setIsLogged(false);
     setIsAdminUser(false);
     setEditando(false);

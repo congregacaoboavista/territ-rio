@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { obterPapel, sair } from '@/lib/auth';
 import { Home, Users, Mail, Ban, RefreshCw, Plus, Unlock, LogOut, Map, UserCog, ClockAlert, ChevronRight, ArrowLeft, X, BarChart2, ChevronDown, Archive } from 'lucide-react';
 import Link from 'next/link';
 import DesignacaoMap from './DesignacaoMap';
@@ -31,22 +32,13 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (fetchBeganRef.current) return;
-
-    const isAdmin = localStorage.getItem('isAdmin');
-    const role = localStorage.getItem('userRole') || 'assistente';
-    const expiry = localStorage.getItem('loginExpiry');
-    
-    if (!isAdmin || (expiry && Date.now() > parseInt(expiry, 10))) {
-      localStorage.removeItem('isAdmin');
-      localStorage.removeItem('userRole');
-      localStorage.removeItem('loginExpiry');
-      router.push('/login');
-      return;
-    }
-    setUserRole(role);
-    
     fetchBeganRef.current = true;
-    fetchData();
+
+    obterPapel().then(papel => {
+      if (!papel) { router.push('/login'); return; }
+      setUserRole(papel);
+      fetchData();
+    });
   }, [router]);
 
   async function fetchData() {
@@ -328,8 +320,8 @@ export default function AdminPage() {
     }
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('isAdmin');
+  const handleLogout = async () => {
+    await sair();
     router.push('/');
   }
 

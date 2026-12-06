@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { Map as MapIcon, Settings, LogOut, Pencil, Plus } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { obterPapel, sair } from '@/lib/auth';
 import Link from 'next/link';
 import MapModal from '@/components/MapModal';
 import { CONGREGACAO } from '@/config/congregacao';
@@ -38,33 +39,19 @@ export default function TerritorioPage() {
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
-    const isAdmin = localStorage.getItem('isAdmin');
-    const role = localStorage.getItem('userRole');
-    const expiry = localStorage.getItem('loginExpiry');
-
-    if (isAdmin === 'true' && expiry && Date.now() > parseInt(expiry, 10)) {
-      localStorage.removeItem('isAdmin');
-      localStorage.removeItem('userRole');
-      localStorage.removeItem('loginExpiry');
-      setIsLogged(false);
-      setIsAdminUser(false);
-      return;
-    }
-
-    if (isAdmin === 'true') {
+    obterPapel().then(papel => {
+      if (!papel) return;
       setIsLogged(true);
-      if (role === 'admin') {
+      if (papel === 'admin') {
         setIsAdminUser(true);
         // Vindo de "novo território": já abre editando
         if (new URLSearchParams(window.location.search).get('editar') === '1') setEditando(true);
       }
-    }
+    });
   }, []);
 
-  const handleLogout = () => {
-    localStorage.removeItem('isAdmin');
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('loginExpiry');
+  const handleLogout = async () => {
+    await sair();
     setIsLogged(false);
     setIsAdminUser(false);
     setEditando(false);
